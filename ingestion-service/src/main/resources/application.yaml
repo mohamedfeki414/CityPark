@@ -1,3 +1,33 @@
+server:
+  port: 8081
+
 spring:
   application:
     name: ingestion-service
+
+  datasource:
+    url: ${INGESTION_DB_URL:jdbc:mysql://localhost:3307/ingestion_db}
+    username: ${INGESTION_DB_USER:ingestion_user}
+    password: ${INGESTION_DB_PASSWORD:ingestion_dev}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    username: ${RABBITMQ_USER:citypark}
+    password: ${RABBITMQ_PASSWORD:citypark_dev}
+    virtual-host: /
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
