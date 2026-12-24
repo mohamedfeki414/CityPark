@@ -1,0 +1,115 @@
+{
+  "exchanges": [
+    {
+      "name": "citypark.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "citypark.dlx",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "spot.readings.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "citypark.dlx",
+        "x-dead-letter-routing-key": "spot.readings.failed"
+      }
+    },
+    {
+      "name": "alert.spot.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "citypark.dlx",
+        "x-dead-letter-routing-key": "alert.spot.failed"
+      }
+    },
+    {
+      "name": "spot.readings.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "alert.spot.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "overstay.observe.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "source": "citypark.events",
+      "vhost": "/",
+      "destination": "spot.readings.q",
+      "destination_type": "queue",
+      "routing_key": "sensor.reading.received",
+      "arguments": {}
+    },
+    {
+      "source": "citypark.events",
+      "vhost": "/",
+      "destination": "alert.spot.q",
+      "destination_type": "queue",
+      "routing_key": "spot.*",
+      "arguments": {}
+    },
+    {
+      "source": "citypark.events",
+      "vhost": "/",
+      "destination": "overstay.observe.q",
+      "destination_type": "queue",
+      "routing_key": "alert.overstay.detected",
+      "arguments": {}
+    },
+    {
+      "source": "citypark.dlx",
+      "vhost": "/",
+      "destination": "spot.readings.dlq",
+      "destination_type": "queue",
+      "routing_key": "spot.readings.failed",
+      "arguments": {}
+    },
+    {
+      "source": "citypark.dlx",
+      "vhost": "/",
+      "destination": "alert.spot.dlq",
+      "destination_type": "queue",
+      "routing_key": "alert.spot.failed",
+      "arguments": {}
+    }
+  ]
+}
