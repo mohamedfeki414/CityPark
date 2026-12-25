@@ -1,3 +1,36 @@
+# Configuration locale et secrets
 .env
-**/target/
+.env.*
+!.env.example
+*.bak
+*.local
+CityPark_Identifiants.pdf
+*.sql.gz
+*.dump
+
+# Maven
+target/
+*.class
+*.log
+
+# Eclipse, VS Code
+.project
+.classpath
+.settings/
 .metadata/
+.factorypath
+.vscode/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# LaTeX (conserver les .tex et PDF finaux sans secrets)
+*.aux
+*.toc
+*.out
+*.lof
+*.lot
+*.synctex.gz
+*.fls
+*.fdb_latexmk
