@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>CityPark | Supervision du stationnement</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#overview"><span class="brand-icon">P</span><span>City<span class="brand-accent">Park</span><small>Supervision urbaine</small></span></a>
+    <nav aria-label="Navigation principale">
+      <a class="nav-link active" href="#overview"><span class="nav-symbol">▦</span> Vue d'ensemble</a>
+      <a class="nav-link" href="#sensors"><span class="nav-symbol">◎</span> Capteurs</a>
+      <a class="nav-link" href="#alerts"><span class="nav-symbol">!</span> Alertes <span id="nav-alert-count" class="nav-count">—</span></a>
+      <a class="nav-link" href="#journal"><span class="nav-symbol">≡</span> Journal</a>
+      <a class="nav-link" href="#resilience"><span class="nav-symbol">↻</span> Scénarios</a>
+    </nav>
+    <div class="side-bottom">
+      <span class="side-label">INFRASTRUCTURE</span>
+      <a class="console-link" href="http://localhost:15672" target="_blank" rel="noopener noreferrer">RabbitMQ Management ↗</a>
+      <div class="side-footer"><span class="live-dot" id="gateway-dot"></span><span id="gateway-state">Connexion au Gateway…</span></div>
+      <small>API Gateway • localhost:8080</small>
+    </div>
+  </aside>
+  <main>
+    <header class="topbar" id="overview">
+      <div><div class="eyebrow">CITYPARK / SUPERVISION</div><h1>Vue d'ensemble</h1><p class="subtitle">Suivez les places et les alertes du réseau de capteurs.</p></div>
+      <div class="top-actions"><span class="live-indicator" id="live-indicator"><span class="dot"></span><span id="live-label">Connexion…</span></span><button id="refresh-btn" class="btn outline">↻ Actualiser</button></div>
+    </header>
+    <div class="notice" id="connection-notice" role="status" hidden></div>
+    <section class="metrics" aria-label="Indicateurs">
+      <article class="metric"><div class="metric-top">Places connues <span class="metric-glyph blue">P</span></div><strong id="count-spots">—</strong><small id="metric-spots-label">En attente des données</small></article>
+      <article class="metric"><div class="metric-top">Libres <span class="metric-glyph green">✓</span></div><strong id="count-free">—</strong><small>Dernier état connu</small></article>
+      <article class="metric"><div class="metric-top">Occupées <span class="metric-glyph orange">●</span></div><strong id="count-occupied">—</strong><small>Dernier état connu</small></article>
+      <article class="metric"><div class="metric-top">Alertes actives <span class="metric-glyph red">!</span></div><strong id="count-alerts">—</strong><small>Ouvertes ou prises en compte</small></article>
+    </section>
+    <div class="overview-grid">
+      <section class="panel parking-panel">
+        <div class="panel-heading"><div><h2>Vue du parking</h2><p id="parking-description">États fournis par Spot Status Service</p></div><select id="spot-filter" aria-label="Filtrer les places"><option value="all">Toutes les places</option><option value="FREE">Libres</option><option value="OCCUPIED">Occupées</option><option value="stale">À vérifier</option></select></div>
+        <div class="legend"><span><i class="key free"></i> Libre</span><span><i class="key occupied"></i> Occupée</span><span><i class="key stale"></i> Non actualisée</span></div>
+        <div class="parking-grid" id="parking-grid" aria-live="polite"><div class="empty">Connexion à Spot Status Service…</div></div>
+        <div class="panel-footer"><span id="spot-freshness">—</span><span>Actualisation : 1 s après chaque lecture</span></div>
+      </section>
+      <section class="panel status-panel">
+        <div class="panel-heading"><div><h2>Services</h2><p>Accessibilité des API</p></div></div>
+        <div id="services-list" class="services-list"></div>
+        <div class="panel-footer small"><span>Dernière actualisation</span><strong id="last-sync">—</strong></div>
+        <a class="text-link" href="http://localhost:15672" target="_blank" rel="noopener noreferrer">Ouvrir la console RabbitMQ ↗</a>
+      </section>
+    </div>
+    <section class="section" id="sensors">
+      <div class="section-heading"><div><div class="eyebrow">COLLECTE</div><h2>Capteurs &amp; simulation</h2></div><span class="pill neutral" id="sensor-count">— capteurs</span></div>
+      <div class="sensor-grid">
+        <section class="panel">
+          <div class="panel-heading"><div><h3>Enregistrer un capteur</h3><p>Créer l'association capteur-place</p></div></div>
+          <form id="sensor-form" class="form" aria-label="Enregistrer un capteur">
+            <label for="sensor-id">Identifiant du capteur</label><input id="sensor-id" name="sensorId" required maxlength="100" placeholder="SENSOR-UI-001">
+            <label for="sensor-spot">Identifiant de la place</label><input id="sensor-spot" name="spotId" required maxlength="100" placeholder="SPOT-UI-001">
+            <label for="sensor-type">Type de capteur</label><input id="sensor-type" name="sensorType" required maxlength="50" value="MAGNETIC" list="sensor-types"><datalist id="sensor-types"><option value="MAGNETIC"><option value="ULTRASONIC"><option value="CAMERA"></datalist>
+            <button class="btn primary" type="submit">+ Enregistrer le capteur</button>
+            <div class="form-result" id="sensor-result" role="status"></div>
+          </form>
+        </section>
+        <section class="panel simulator">
+          <div class="panel-heading"><div><h3>Simulateur de mesures</h3><p>POST /api/readings</p></div><span class="pill green">REST</span></div>
+          <form id="measure-form" class="form">
+            <label for="sensor-select">Capteur</label><select id="sensor-select" required><option value="">Chargement…</option></select>
+            <div class="form-row"><div><label for="epoch">Époque du capteur</label><input id="epoch" type="number" min="0" step="1" required value="1"></div><div><label for="sequence">Séquence</label><input id="sequence" type="number" min="0" step="1" required value="1"></div></div>
+            <button id="new-epoch" class="btn subtle" type="button">↻ Simuler un redémarrage du capteur</button>
+            <p id="sequence-help" class="help">Utilisez un capteur dédié aux tests du dashboard.</p>
+            <div class="measure-buttons"><button class="btn success" type="submit" value="free">Libérer la place</button><button class="btn danger" type="submit" value="occupied">Occuper la place</button></div>
+            <button class="btn outline" type="button" id="replay-btn" disabled>Renvoyer la dernière mesure identique</button>
+            <div class="form-result" id="measure-result" role="status"></div>
+          </form>
+        </section>
+      </div>
+      <section class="panel table-panel">
+        <div class="panel-heading"><h3>Capteurs enregistrés</h3><button type="button" class="btn outline compact" id="show-coordinates">Coordonnées d'une place</button></div>
+        <div class="table-scroll"><table><thead><tr><th>Capteur</th><th>Place</th><th>Technologie</th><th></th></tr></thead><tbody id="sensor-body"><tr><td colspan="4">Chargement…</td></tr></tbody></table></div>
+        <form class="form coordinates-form" id="coordinates-form" hidden>
+          <div><label for="coord-spot">Place</label><input id="coord-spot" required maxlength="100" placeholder="SPOT-UI-001"></div>
+          <div><label for="latitude">Latitude</label><input id="latitude" required type="number" min="-90" max="90" step="0.000001" placeholder="34.740000"></div>
+          <div><label for="longitude">Longitude</label><input id="longitude" required type="number" min="-180" max="180" step="0.000001" placeholder="10.760000"></div>
+          <button class="btn primary" type="submit">Enregistrer</button><div id="coord-result" class="form-result" role="status"></div>
+        </form>
+      </section>
+    </section>
+    <section class="section" id="alerts">
+      <div class="section-heading"><div><div class="eyebrow">SURVEILLANCE</div><h2>Alertes de stationnement</h2></div></div>
+      <section class="panel settings-panel">
+        <div><h3>Durée maximale autorisée</h3><p>Seuil utilisé par Alert Service : <strong id="current-threshold">—</strong>.</p></div>
+        <form id="threshold-form" class="threshold-form"><label class="sr-only" for="threshold">Seuil en secondes</label><input id="threshold" type="number" min="1" max="2147483647" step="1" required placeholder="30"><span>s</span><button class="btn primary" type="submit">Enregistrer</button></form>
+        <div class="form-result" id="threshold-result" role="status"></div>
+      </section>
+      <section class="panel table-panel">
+        <div class="panel-heading"><h3>Alertes détectées</h3><select id="alert-filter" aria-label="Filtrer les alertes"><option value="all">Toutes</option><option value="active">Actives</option><option value="CLOSED">Fermées</option></select></div>
+        <div class="table-scroll"><table><thead><tr><th>Place</th><th>État</th><th>Durée détectée</th><th>Seuil</th><th>Détection</th><th>Action</th></tr></thead><tbody id="alert-body"><tr><td colspan="6">Chargement…</td></tr></tbody></table></div>
+        <div class="form-result alert-action-result" id="alert-result" role="status"></div>
+      </section>
+    </section>
+    <section class="section" id="journal">
+      <div class="section-heading"><div><div class="eyebrow">TRACES</div><h2>Journal des actions</h2><p>Requêtes envoyées par cette session du dashboard.</p></div><button class="btn outline" id="export-btn">↓ Exporter JSON</button></div>
+      <div class="panel table-panel"><div class="table-scroll"><table><thead><tr><th>Heure</th><th>Requête</th><th>Résultat</th><th>Détail / eventId</th></tr></thead><tbody id="journal-body"><tr><td colspan="4" class="empty-cell">Aucune action pour le moment.</td></tr></tbody></table></div></div>
+    </section>
+    <section class="section" id="resilience">
+      <div class="section-heading"><div><div class="eyebrow">DÉMONSTRATION</div><h2>Scénarios de résilience</h2><p>Preuves à observer conjointement dans le dashboard, Eclipse, RabbitMQ et MySQL.</p></div></div>
+      <div class="scenario-grid">
+        <article class="panel scenario"><span class="scenario-index">01</span><h3>Flux nominal</h3><p>Envoyer une mesure, observer l'état actualisé, puis vérifier l'alerte après le seuil.</p><a href="#sensors" class="text-link">Simuler une mesure →</a></article>
+        <article class="panel scenario"><span class="scenario-index">02</span><h3>Panne du consommateur</h3><p>Arrêter Spot Status dans Eclipse, envoyer cinq mesures via un capteur dédié, observer la queue puis redémarrer.</p><a href="http://localhost:15672" target="_blank" rel="noopener noreferrer" class="text-link">Vérifier spot.readings.q ↗</a></article>
+        <article class="panel scenario"><span class="scenario-index">03</span><h3>Message en échec</h3><p>Publier un message invalide dans RabbitMQ, relever les trois tentatives dans Eclipse et vérifier la DLQ.</p><a href="http://localhost:15672" target="_blank" rel="noopener noreferrer" class="text-link">Vérifier la DLQ ↗</a></article>
+        <article class="panel scenario"><span class="scenario-index">04</span><h3>Idempotence</h3><p>Rejouer le même événement JSON dans RabbitMQ et vérifier que l'état et la version ne changent pas.</p><a href="http://localhost:15672" target="_blank" rel="noopener noreferrer" class="text-link">Rejouer un événement ↗</a></article>
+      </div>
+    </section>
+    <footer class="page-footer">CityPark · Prototype d'architecture logicielle · API REST et RabbitMQ</footer>
+  </main>
+</body>
+</html>
