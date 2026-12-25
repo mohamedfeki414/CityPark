@@ -5,6 +5,12 @@ spring:
   application:
     name: api-gateway
 
+citypark:
+  services:
+    ingestion-url: ${INGESTION_SERVICE_URL:http://localhost:8081}
+    spot-url: ${SPOT_SERVICE_URL:http://localhost:8082}
+    alert-url: ${ALERT_SERVICE_URL:http://localhost:8083}
+
 management:
   endpoints:
     web:
